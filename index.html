@@ -21,11 +21,7 @@
           },
           colors: {
             magic: {
-              light: '#e0f2fe',
-              blue: '#0ea5e9',
-              yellow: '#fbbf24',
-              dark: '#1e293b',
-              pink: '#f472b6',
+              light: '#e0f2fe', blue: '#0ea5e9', yellow: '#fbbf24', dark: '#1e293b', pink: '#f472b6'
             }
           }
         }
@@ -33,66 +29,30 @@
     }
   </script>
 
-  <!-- 引入 React & ReactDOM -->
+  <!-- 引入 React, ReactDOM, Babel, Lucide 確保不需安裝即可在瀏覽器執行 -->
   <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
   <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-  
-  <!-- 引入 Babel 來解析 JSX -->
   <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
-
-  <!-- 引入 Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
 
   <style>
     body {
-      margin: 0;
-      padding: 0;
+      margin: 0; padding: 0;
       background-color: #f0f9ff;
       background-image: radial-gradient(#bae6fd 2px, transparent 2px);
-      background-size: 24px 24px; /* 稍微縮小背景圓點 */
+      background-size: 24px 24px;
     }
-    
-    .custom-scrollbar::-webkit-scrollbar {
-      width: 10px; /* 稍微變細 */
-    }
-    .custom-scrollbar::-webkit-scrollbar-track {
-      background: #1e1e1e;
-      border-radius: 8px;
-    }
-    .custom-scrollbar::-webkit-scrollbar-thumb {
-      background-color: #fbbf24; 
-      border-radius: 8px;
-      border: 2px solid #1e1e1e;
-    }
-
-    @keyframes bounceIn {
-      0% { opacity: 0; transform: scale(0.9) translateY(10px); }
-      60% { opacity: 1; transform: scale(1.02) translateY(-2px); }
-      100% { opacity: 1; transform: scale(1) translateY(0); }
-    }
-    .animate-in {
-      animation: bounceIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
-    }
-
-    /* 調整按鈕立體效果，避免佔用太多垂直空間 */
-    .btn-cartoon {
-      transition: all 0.1s;
-      box-shadow: 0 4px 0 #cbd5e1;
-    }
-    .btn-cartoon:active {
-      transform: translateY(4px);
-      box-shadow: 0 0px 0 #cbd5e1;
-    }
-    .btn-cartoon.active-magic {
-      background-color: #fbbf24;
-      color: #78350f;
-      box-shadow: 0 4px 0 #d97706;
-      border-color: #f59e0b;
-    }
-    .btn-cartoon.active-magic:active {
-      transform: translateY(4px);
-      box-shadow: 0 0px 0 #d97706;
-    }
+    .custom-scrollbar::-webkit-scrollbar { width: 10px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: #1e1e1e; border-radius: 8px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background-color: #fbbf24; border-radius: 8px; border: 2px solid #1e1e1e; }
+    @keyframes bounceIn { 0% { opacity: 0; transform: scale(0.9) translateY(10px); } 60% { opacity: 1; transform: scale(1.02) translateY(-2px); } 100% { opacity: 1; transform: scale(1) translateY(0); } }
+    .animate-in { animation: bounceIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
+    .slide-anim { animation: fadeIn 0.4s ease-out forwards; }
+    .btn-cartoon { transition: all 0.1s; box-shadow: 0 4px 0 #cbd5e1; }
+    .btn-cartoon:active { transform: translateY(4px); box-shadow: 0 0px 0 #cbd5e1; }
+    .btn-cartoon.active-magic { background-color: #fbbf24; color: #78350f; box-shadow: 0 4px 0 #d97706; border-color: #f59e0b; }
+    .btn-cartoon.active-magic:active { transform: translateY(4px); box-shadow: 0 0px 0 #d97706; }
   </style>
 </head>
 <body>
@@ -101,6 +61,59 @@
   <script type="text/babel">
     const { useState, useEffect, useRef } = React;
 
+    // --- 魔法音效引擎 (Web Audio API) - 單例模式 ---
+    window.isSoundOn = false;
+    let audioCtx = null;
+
+    const playMagicSound = (type) => {
+      if (!window.isSoundOn) return;
+      try {
+        if (!audioCtx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContext) return;
+          audioCtx = new AudioContext();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+
+        const osc = audioCtx.createOscillator();
+        const gainNode = audioCtx.createGain();
+        osc.connect(gainNode);
+        gainNode.connect(audioCtx.destination);
+
+        if (type === 'click') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(800, audioCtx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(300, audioCtx.currentTime + 0.1);
+          gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+          gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+          osc.start(); osc.stop(audioCtx.currentTime + 0.1);
+        } else if (type === 'copy') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(1200, audioCtx.currentTime);
+          osc.frequency.setValueAtTime(1800, audioCtx.currentTime + 0.05);
+          gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+          gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+          osc.start(); osc.stop(audioCtx.currentTime + 0.2);
+        } else if (type === 'success') {
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(400, audioCtx.currentTime);
+          osc.frequency.setValueAtTime(600, audioCtx.currentTime + 0.1);
+          osc.frequency.setValueAtTime(800, audioCtx.currentTime + 0.2);
+          gainNode.gain.setValueAtTime(0.05, audioCtx.currentTime);
+          gainNode.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.4);
+          osc.start(); osc.stop(audioCtx.currentTime + 0.4);
+        } else if (type === 'error') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(200, audioCtx.currentTime);
+          osc.frequency.setValueAtTime(150, audioCtx.currentTime + 0.1);
+          gainNode.gain.setValueAtTime(0.05, audioCtx.currentTime);
+          gainNode.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.3);
+          osc.start(); osc.stop(audioCtx.currentTime + 0.3);
+        }
+      } catch(e) { console.log("Audio play error", e); }
+    };
+
+    // --- 圖標小幫手 ---
     const Icon = ({ name, className }) => {
       const iconRef = useRef(null);
       useEffect(() => {
@@ -120,48 +133,32 @@
 
     // --- 資料區 ---
     const commandData = [
-      {
-        id: 'file-dir',
-        title: '📁 整理魔法房間',
-        commands: [
-          { name: 'pwd', desc: '【我在哪裡？】看看現在站在哪個房間裡。', example: 'pwd' },
-          { name: 'ls', desc: '【鷹眼透視！】看看這個房間裡面放了哪些東西。', example: 'ls' },
-          { name: 'cd', desc: '【瞬間移動！】跳到別的房間。例如去 music 房間就打 cd music。', example: 'cd music' },
-          { name: 'mkdir', desc: '【建造小木屋】變出一個新的空箱子（資料夾）。', example: 'mkdir my_toys' },
-          { name: 'rm', desc: '【黑洞消滅】把不要的東西丟進黑洞！（小心使用）', example: 'rm bad_file.txt' },
-          { name: 'cp', desc: '【影分身之術】把一個東西變成兩個一模一樣的！', example: 'cp apple.txt apple_copy.txt' },
-          { name: 'mv', desc: '【隔空移物】把東西搬走，或是幫它換個新名字。', example: 'mv cat.txt happy_cat.txt' },
-          { name: 'touch', desc: '【變出白紙】憑空變出一張空白的紙（檔案）。', example: 'touch secret.txt' },
-        ]
-      },
-      {
-        id: 'text-process',
-        title: '📝 閱讀魔法卷軸',
-        commands: [
-          { name: 'cat', desc: '【大聲朗讀】把整張紙上的字全部唸出來。', example: 'cat story.txt' },
-          { name: 'grep', desc: '【超級放大鏡】在超級多字裡面，幫你把特定的字找出來！', example: 'grep "寶藏" map.txt' },
-          { name: 'head', desc: '【只看開頭】字太多了？只看最前面的 10 行。', example: 'head rules.txt' },
-          { name: 'tail', desc: '【只看結尾】直接跳到最後面看結局。', example: 'tail book.txt' },
-        ]
-      },
-      {
-        id: 'system-process',
-        title: '🤖 機器人小幫手',
-        commands: [
-          { name: 'top', desc: '【機器人健檢】看看電腦裡的機器人們現在累不累。', example: 'top' },
-          { name: 'ps', desc: '【點名時間】把正在辛苦工作的機器人叫出來排隊。', example: 'ps' },
-          { name: 'kill', desc: '【強制休息】讓當機不聽話的機器人去睡覺。', example: 'kill 1234' },
-          { name: 'df', desc: '【背包有多大】看看你的魔法背包還剩下多少空間。', example: 'df -h' },
-        ]
-      },
-      {
-        id: 'network',
-        title: '🌐 傳送網路通訊',
-        commands: [
-          { name: 'ping', desc: '【放飛信鴿】派小鳥飛去別人的電腦，看網路通不通。', example: 'ping 8.8.8.8' },
-          { name: 'wget', desc: '【隔空取物】從網路上，把喜歡的東西下載到房間。', example: 'wget http://遊戲.zip' },
-        ]
-      }
+      { id: 'file-dir', title: '📁 整理魔法房間', commands: [
+        { name: 'pwd', desc: '【我在哪裡？】看看現在站在哪個房間裡。', example: 'pwd' },
+        { name: 'ls', desc: '【鷹眼透視！】看看這個房間裡面放了哪些東西。', example: 'ls' },
+        { name: 'cd', desc: '【瞬間移動！】跳到別的房間。例如去 music 房間就打 cd music。', example: 'cd music' },
+        { name: 'mkdir', desc: '【建造小木屋】變出一個新的空箱子（資料夾）。', example: 'mkdir my_toys' },
+        { name: 'rm', desc: '【黑洞消滅】把不要的東西丟進黑洞！（小心使用）', example: 'rm bad_file.txt' },
+        { name: 'cp', desc: '【影分身之術】把一個東西變成兩個一模一樣的！', example: 'cp apple.txt apple_copy.txt' },
+        { name: 'mv', desc: '【隔空移物】把東西搬走，或是幫它換個新名字。', example: 'mv cat.txt happy_cat.txt' },
+        { name: 'touch', desc: '【變出白紙】憑空變出一張空白的紙（檔案）。', example: 'touch secret.txt' },
+      ]},
+      { id: 'text-process', title: '📝 閱讀魔法卷軸', commands: [
+        { name: 'cat', desc: '【大聲朗讀】把整張紙上的字全部唸出來。', example: 'cat story.txt' },
+        { name: 'grep', desc: '【超級放大鏡】在超級多字裡面，幫你把特定的字找出來！', example: 'grep "寶藏" map.txt' },
+        { name: 'head', desc: '【只看開頭】字太多了？只看最前面的 10 行。', example: 'head rules.txt' },
+        { name: 'tail', desc: '【只看結尾】直接跳到最後面看結局。', example: 'tail book.txt' },
+      ]},
+      { id: 'system-process', title: '🤖 機器人小幫手', commands: [
+        { name: 'top', desc: '【機器人健檢】看看電腦裡的機器人們現在累不累。', example: 'top' },
+        { name: 'ps', desc: '【點名時間】把正在辛苦工作的機器人叫出來排隊。', example: 'ps' },
+        { name: 'kill', desc: '【強制休息】讓當機不聽話的機器人去睡覺。', example: 'kill 1234' },
+        { name: 'df', desc: '【背包有多大】看看你的魔法背包還剩下多少空間。', example: 'df -h' },
+      ]},
+      { id: 'network', title: '🌐 傳送網路通訊', commands: [
+        { name: 'ping', desc: '【放飛信鴿】派小鳥飛去別人的電腦，看網路通不通。', example: 'ping 8.8.8.8' },
+        { name: 'wget', desc: '【隔空取物】從網路上，把喜歡的東西下載到房間。', example: 'wget http://遊戲.zip' },
+      ]}
     ];
 
     const gameTasks = [
@@ -173,41 +170,97 @@
       { id: 6, instruction: "🐧 校長：最後派信鴿去找 Google 島的朋友玩吧！輸入 ping 8.8.8.8", expected: /^ping 8\.8\.8\.8$/, successOutput: "🕊️ 信鴿飛向 8.8.8.8...\n收到回信！速度好快呀！\n收到回信！朋友在家！\n[企鵝校長] 太棒了！網路超級順暢！", hint: "💡 提示：輸入 ping 8.8.8.8" }
     ];
 
-    // --- 卡片組件 (縮小間距與字體) ---
+    const changelogData = [
+      { version: 'v1.2.1', date: '2026/04/20', title: '🔧 音效引擎優化', content: '解決了電腦環境下的程式碼相容問題，並修復了音效會消失的狀況。現在可以穩定在電腦與手機上遊玩囉！' },
+      { version: 'v1.2', date: '2026/04/20', title: '🎶 復古魔法音效', content: '登愣！魔法村現在有聲音啦！點擊按鈕、成功闖關或是打錯咒語，都會有可愛的復古 8-bit 遊戲音效陪伴你喔！如果不想要聲音，可以點擊右上角的喇叭按鈕關閉。' },
+      { version: 'v1.1', date: '2026/04/20', title: '✨ 新增操作說明與選單優化', content: '新增了「魔法村導覽」功能，幫助新手小魔法師快速了解怎麼玩！並且優化了手機版的選單。🚀' },
+      { version: 'v1.0', date: '2026/04/19', title: '🎉 初始化版本', content: '企鵝校長的 Linux 魔法村正式誕生！帶來了充滿魔力的「魔法字典」與超好玩的「魔法終端機挑戰」。' }
+    ];
+
+    const getSlideData = (onGoToTutorial) => [
+      { id: 1, isCover: true, content: (<div className="text-center"><div className="text-7xl sm:text-8xl mb-6 animate-bounce">🐧</div><h1 className="text-3xl sm:text-4xl md:text-5xl font-black text-sky-600 mb-4 drop-shadow-md">企鵝校長的<br/>Linux 魔法村</h1><p className="text-lg sm:text-xl md:text-2xl font-bold text-slate-500 mb-8">小小魔法師的電腦探險之旅</p></div>) },
+      { id: 2, title: "什麼是 Linux？ 💻", content: (<div className="bg-sky-50 border-4 border-sky-200 rounded-2xl sm:rounded-3xl p-5 sm:p-6 md:p-8 text-left shadow-inner w-full max-w-2xl mx-auto"><p className="text-lg sm:text-xl md:text-2xl font-bold text-slate-700 mb-3 sm:mb-4">平常我們用滑鼠點點點，</p><p className="text-lg sm:text-xl md:text-2xl font-bold text-slate-700 mb-3 sm:mb-4">但在 Linux 的世界裡，我們用<span className="bg-yellow-200 px-2 sm:px-3 py-1 rounded-lg text-yellow-800 mx-1 sm:mx-2 inline-block mt-1 sm:mt-0">「唸咒語」</span>！</p><p className="text-lg sm:text-xl md:text-2xl font-bold text-slate-700 mb-3 sm:mb-4">只要打出正確的英文字母，</p><p className="text-lg sm:text-xl md:text-2xl font-bold text-slate-700">電腦就會乖乖幫你蓋房子、找寶藏！✨</p></div>) },
+      { id: 3, title: "🗺️ 魔法村地圖", content: (<div className="text-left space-y-4 sm:space-y-6 md:space-y-8 pl-0 sm:pl-4 md:pl-12 w-full max-w-2xl mx-auto"><div className="flex items-start sm:items-center gap-3 sm:gap-4"><span className="text-3xl sm:text-4xl shrink-0 bg-sky-100 p-2 sm:p-3 rounded-2xl shadow-sm">📖</span><p className="text-base sm:text-xl md:text-2xl font-bold text-slate-700 mt-1 sm:mt-0"><strong>魔法字典</strong>：收錄所有的基礎咒語，忘記了就來查！</p></div><div className="flex items-start sm:items-center gap-3 sm:gap-4"><span className="text-3xl sm:text-4xl shrink-0 bg-yellow-100 p-2 sm:p-3 rounded-2xl shadow-sm">🎮</span><p className="text-base sm:text-xl md:text-2xl font-bold text-slate-700 mt-1 sm:mt-0"><strong>魔法挑戰</strong>：準備好鍵盤，跟企鵝校長一起闖關！</p></div><div className="flex items-start sm:items-center gap-3 sm:gap-4"><span className="text-3xl sm:text-4xl shrink-0 bg-pink-100 p-2 sm:p-3 rounded-2xl shadow-sm">🔍</span><p className="text-base sm:text-xl md:text-2xl font-bold text-slate-700 mt-1 sm:mt-0"><strong>咒語搜尋</strong>：用上方的放大鏡，快速找到你想學的魔法。</p></div></div>) },
+      { id: 4, title: "🌟 新手必備三大咒語", content: (<div className="bg-sky-50 border-4 border-sky-200 rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8 text-left shadow-inner space-y-4 sm:space-y-6 w-full max-w-2xl mx-auto"><div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4"><div className="flex items-center gap-2 shrink-0"><span className="text-2xl sm:text-3xl">📍</span><span className="font-mono text-lg sm:text-xl bg-slate-800 text-pink-400 px-3 sm:px-4 py-1 sm:py-2 rounded-xl shadow-sm">pwd</span></div><p className="text-base sm:text-xl md:text-2xl font-bold text-slate-700 pl-8 sm:pl-0">：【我在哪裡？】</p></div><div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4"><div className="flex items-center gap-2 shrink-0"><span className="text-2xl sm:text-3xl">👀</span><span className="font-mono text-lg sm:text-xl bg-slate-800 text-pink-400 px-3 sm:px-4 py-1 sm:py-2 rounded-xl shadow-sm">ls </span></div><p className="text-base sm:text-xl md:text-2xl font-bold text-slate-700 pl-8 sm:pl-0">：【鷹眼透視！】看看房間有什麼。</p></div><div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4"><div className="flex items-center gap-2 shrink-0"><span className="text-2xl sm:text-3xl">🏠</span><span className="font-mono text-lg sm:text-xl bg-slate-800 text-pink-400 px-3 sm:px-4 py-1 sm:py-2 rounded-xl shadow-sm">mkdir</span></div><p className="text-base sm:text-xl md:text-2xl font-bold text-slate-700 pl-8 sm:pl-0">：【蓋小木屋】變出新資料夾。</p></div></div>) },
+      { id: 5, title: "🎮 準備好闖關了嗎？", content: (<div className="text-left bg-white p-5 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl shadow-sm border-2 border-slate-100 w-full max-w-2xl mx-auto"><p className="text-lg sm:text-xl md:text-2xl font-black text-sky-600 mb-4 sm:mb-6">點擊左邊的「魔法挑戰」，進入黑板區：</p><ol className="list-decimal list-inside space-y-3 sm:space-y-4 text-base sm:text-xl md:text-2xl font-bold text-slate-700 pl-2 sm:pl-4"><li>仔細看企鵝校長給你的 <span className="bg-yellow-200 px-2 sm:px-3 py-1 rounded-lg text-yellow-800 inline-block mt-1 sm:mt-0">🎯 任務提示</span>。</li><li>用鍵盤打出咒語。</li><li>勇敢地按下 <strong className="text-pink-500">Enter 鍵</strong>！</li></ol></div>) },
+      { id: 6, title: "⚡ 校長的隱藏密技", content: (<div className="bg-yellow-50 border-4 border-yellow-300 rounded-2xl sm:rounded-3xl p-5 sm:p-6 md:p-8 text-center shadow-inner w-full max-w-2xl mx-auto"><p className="text-lg sm:text-xl md:text-2xl font-black text-slate-700 mb-4 sm:mb-6">打字好累怎麼辦？</p><div className="flex justify-center gap-3 sm:gap-4 mb-4 sm:mb-6"><div className="bg-white border-b-4 border-slate-300 px-5 sm:px-6 py-3 sm:py-4 rounded-xl text-2xl sm:text-3xl font-black">↑</div><div className="bg-white border-b-4 border-slate-300 px-5 sm:px-6 py-3 sm:py-4 rounded-xl text-2xl sm:text-3xl font-black">↓</div></div><p className="text-base sm:text-xl md:text-2xl font-bold text-slate-700 mb-2">按鍵盤的 <strong>向上鍵</strong> 和 <strong>向下鍵</strong></p><p className="text-base sm:text-xl md:text-2xl font-bold text-slate-700 mb-2">就能發動 <span className="text-sky-600 font-black">🕰️ 時光倒流</span></p><p className="text-base sm:text-xl md:text-2xl font-bold text-slate-700">馬上找回剛剛唸過的咒語喔！</p></div>) },
+      { id: 7, content: (<div className="text-center flex flex-col items-center justify-center w-full"><h1 className="text-4xl sm:text-5xl md:text-6xl font-black text-sky-600 mb-4 sm:mb-6">🚀 現在換你囉！</h1><h3 className="text-xl sm:text-2xl md:text-3xl font-bold text-slate-600 mb-8 sm:mb-10">打開魔法村，成為合格的小魔法師吧！</h3><div className="flex justify-center gap-4 sm:gap-6 text-4xl sm:text-5xl mb-8 sm:mb-12"><span className="animate-pulse">🌟</span><span className="animate-pulse delay-75">🌟</span><span className="animate-pulse delay-150">🌟</span></div><button onClick={() => { playMagicSound('click'); onGoToTutorial(); }} className="flex items-center gap-2 bg-yellow-400 text-yellow-900 px-8 py-4 rounded-full font-black text-xl sm:text-2xl shadow-[0_6px_0_#d97706] active:shadow-none active:translate-y-[6px] hover:bg-yellow-300 hover:scale-105 transition-all">GO! 去魔法字典 <Icon name="arrow-right" className="w-6 h-6 sm:w-8 sm:h-8 ml-1" /></button></div>) }
+    ];
+
+    const PresentationViewer = ({ onGoToTutorial }) => {
+      const slideData = getSlideData(onGoToTutorial);
+      const [currentSlide, setCurrentSlide] = useState(0);
+      const touchStartX = useRef(0);
+
+      const nextSlide = () => { if (currentSlide < slideData.length - 1) { playMagicSound('click'); setCurrentSlide(prev => prev + 1); } };
+      const prevSlide = () => { if (currentSlide > 0) { playMagicSound('click'); setCurrentSlide(prev => prev - 1); } };
+
+      useEffect(() => {
+        const handleKeyDown = (e) => {
+          if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); nextSlide(); } 
+          else if (e.key === 'ArrowLeft') { e.preventDefault(); prevSlide(); }
+        };
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+      }, [currentSlide]);
+
+      const handleTouchStart = (e) => { touchStartX.current = e.targetTouches[0].clientX; };
+      const handleTouchEnd = (e) => {
+        const diff = touchStartX.current - e.changedTouches[0].clientX;
+        if (diff > 50) nextSlide(); else if (diff < -50) prevSlide();
+      };
+
+      const slide = slideData[currentSlide];
+
+      return (
+        <div className="animate-in w-full max-w-4xl mx-auto h-full flex flex-col items-center justify-center">
+          <div className="relative w-full bg-white rounded-3xl sm:rounded-[2rem] shadow-[0_6px_0_#bae6fd] border-4 border-sky-200 overflow-hidden flex flex-col h-auto min-h-[480px] sm:min-h-[550px]" onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
+            <div className="h-3 sm:h-4 bg-sky-300 w-full shrink-0"></div>
+            <div key={slide.id} className="slide-anim flex-1 flex flex-col items-center justify-center p-5 sm:p-8 md:p-12 relative w-full">
+              {slide.title && <h2 className="text-2xl sm:text-3xl md:text-4xl font-black text-sky-600 mb-6 sm:mb-10 w-full text-center">{slide.title}</h2>}
+              <div className="w-full flex-1 flex flex-col justify-center items-center">{slide.content}</div>
+            </div>
+            <div className="bg-sky-50 p-3 sm:p-4 border-t-2 border-sky-100 flex items-center justify-between shrink-0">
+              <button onClick={prevSlide} disabled={currentSlide === 0} className="p-2 bg-white rounded-xl shadow-sm border-2 border-sky-200 text-sky-600 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-sky-100 active:translate-y-px transition-all">
+                <Icon name="chevron-left" className="w-5 h-5 sm:w-6 sm:h-6" />
+              </button>
+              <div className="flex gap-1.5 sm:gap-2">
+                {slideData.map((s, idx) => (
+                  <div key={s.id} className={`h-2 sm:h-2.5 rounded-full transition-all duration-300 ${idx === currentSlide ? 'w-6 sm:w-8 bg-yellow-400' : 'w-2 sm:w-2.5 bg-sky-200'}`} />
+                ))}
+              </div>
+              <button onClick={nextSlide} disabled={currentSlide === slideData.length - 1} className="p-2 bg-white rounded-xl shadow-sm border-2 border-sky-200 text-sky-600 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-sky-100 active:translate-y-px transition-all">
+                <Icon name="chevron-right" className="w-5 h-5 sm:w-6 sm:h-6" />
+              </button>
+            </div>
+          </div>
+          <p className="mt-3 sm:mt-4 text-sky-500 font-bold text-xs sm:text-sm text-center px-4">
+            💡 提示：您可以使用鍵盤的左右方向鍵，或在螢幕上 <span className="bg-sky-100 px-2 py-0.5 rounded text-sky-700">左右滑動</span> 來切換投影片
+          </p>
+        </div>
+      );
+    };
+
     const CommandCard = ({ command }) => {
       const [copied, setCopied] = useState(false);
-
       const handleCopy = () => {
+        playMagicSound('copy');
         navigator.clipboard.writeText(command.example).then(() => {
-          setCopied(true);
-          setTimeout(() => setCopied(false), 2000);
+          setCopied(true); setTimeout(() => setCopied(false), 2000);
         }).catch(() => {
-          const textArea = document.createElement("textarea");
-          textArea.value = command.example;
-          document.body.appendChild(textArea);
-          textArea.select();
+          const textArea = document.createElement("textarea"); textArea.value = command.example;
+          document.body.appendChild(textArea); textArea.select();
           try { document.execCommand('copy'); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch (err) {}
           document.body.removeChild(textArea);
         });
       };
-
       return (
         <div className="bg-white rounded-2xl shadow-[0_4px_0_#bae6fd] border-2 border-sky-200 p-4 hover:-translate-y-1 transition-transform flex flex-col h-full">
-          <div className="flex items-center gap-2 mb-2">
-            <span className="text-xl">✨</span>
-            <h3 className="text-xl font-black text-sky-600 truncate">{command.name}</h3>
-          </div>
+          <div className="flex items-center gap-2 mb-2"><span className="text-xl">✨</span><h3 className="text-xl font-black text-sky-600 truncate">{command.name}</h3></div>
           <p className="text-slate-600 mb-3 text-sm font-bold leading-relaxed flex-1">{command.desc}</p>
           <div className="bg-slate-800 rounded-xl p-3 flex items-center justify-between group relative overflow-hidden border-b-2 border-slate-900 mt-auto">
-            <div className="flex items-center gap-2 overflow-x-auto text-sm font-mono text-green-400 mr-8 font-bold">
-              <span className="text-pink-400 select-none">❯</span>
-              <span className="whitespace-nowrap">{command.example}</span>
-            </div>
-            <button 
-              onClick={handleCopy}
-              className="absolute right-2 p-1.5 bg-yellow-400 hover:bg-yellow-300 text-yellow-900 rounded-lg transition-colors shadow-[0_2px_0_#d97706] active:shadow-none active:translate-y-px"
-              title="複製魔法咒語"
-            >
+            <div className="flex items-center gap-2 overflow-x-auto text-sm font-mono text-green-400 mr-8 font-bold"><span className="text-pink-400 select-none">❯</span><span className="whitespace-nowrap">{command.example}</span></div>
+            <button onClick={handleCopy} className="absolute right-2 p-1.5 bg-yellow-400 hover:bg-yellow-300 text-yellow-900 rounded-lg transition-colors shadow-[0_2px_0_#d97706] active:shadow-none active:translate-y-px" title="複製魔法咒語">
               {copied ? <Icon name="check" className="w-4 h-4" /> : <Icon name="copy" className="w-4 h-4" />}
             </button>
           </div>
@@ -215,7 +268,6 @@
       );
     };
 
-    // --- 終端機組件 (適度調整文字大小) ---
     const TerminalGame = () => {
       const [history, setHistory] = useState([
         { type: 'system', text: '⭐ 歡迎來到魔法終端機！ ⭐' },
@@ -238,44 +290,35 @@
         if (e.key === 'ArrowUp') {
           e.preventDefault();
           if (cmdHistory.length > 0 && historyPointer < cmdHistory.length - 1) {
-            const newPointer = historyPointer + 1;
-            setHistoryPointer(newPointer);
-            setInputVal(cmdHistory[cmdHistory.length - 1 - newPointer]);
+            const newPointer = historyPointer + 1; setHistoryPointer(newPointer); setInputVal(cmdHistory[cmdHistory.length - 1 - newPointer]);
           }
         } else if (e.key === 'ArrowDown') {
           e.preventDefault();
           if (historyPointer > 0) {
-            const newPointer = historyPointer - 1;
-            setHistoryPointer(newPointer);
-            setInputVal(cmdHistory[cmdHistory.length - 1 - newPointer]);
-          } else if (historyPointer === 0) {
-            setHistoryPointer(-1);
-            setInputVal('');
-          }
+            const newPointer = historyPointer - 1; setHistoryPointer(newPointer); setInputVal(cmdHistory[cmdHistory.length - 1 - newPointer]);
+          } else if (historyPointer === 0) { setHistoryPointer(-1); setInputVal(''); }
         }
       };
 
       const handleCommandSubmit = (e) => {
         e.preventDefault();
         if (!inputVal.trim()) return;
-
         const cmd = inputVal.trim();
         let newHistory = [...history, { type: 'input', text: cmd }];
         
         if (cmdHistory[cmdHistory.length - 1] !== cmd) setCmdHistory([...cmdHistory, cmd]);
         setHistoryPointer(-1);
         
-        if (cmd.toLowerCase() === 'clear') { setHistory([]); setInputVal(''); return; }
+        if (cmd.toLowerCase() === 'clear') { playMagicSound('click'); setHistory([]); setInputVal(''); return; }
         if (isGameOver) {
-          newHistory.push({ type: 'error', text: '🐧 遊戲破關囉！重新整理網頁再玩一次吧！' });
+          playMagicSound('error'); newHistory.push({ type: 'error', text: '🐧 遊戲破關囉！重新整理網頁再玩一次吧！' });
           setHistory(newHistory); setInputVal(''); return;
         }
 
         const currentTask = gameTasks[currentTaskIndex];
-        
         if (currentTask.expected.test(cmd)) {
+          playMagicSound('success');
           newHistory.push({ type: 'success', text: currentTask.successOutput });
-          
           if (currentTaskIndex + 1 < gameTasks.length) {
             const nextTask = gameTasks[currentTaskIndex + 1];
             newHistory.push({ type: 'system', text: '------------------------' });
@@ -289,50 +332,28 @@
             setIsGameOver(true);
           }
         } else {
+          playMagicSound('error');
           newHistory.push({ type: 'error', text: `哎呀！魔法咒語 '${cmd.split(' ')[0]}' 好像怪怪的，再試一次！` });
           newHistory.push({ type: 'hint', text: currentTask.hint });
         }
-
-        setHistory(newHistory);
-        setInputVal('');
+        setHistory(newHistory); setInputVal('');
       };
-
-      const currentPath = currentTaskIndex >= 3 ? '~/base' : '~';
 
       return (
         <div className="animate-in w-full max-w-3xl mx-auto">
           <div className="mb-4 flex items-center justify-center bg-white rounded-2xl py-3 shadow-[0_4px_0_#bae6fd] border-2 border-sky-200">
-            <h2 className="text-2xl font-black flex items-center gap-2 text-sky-600">
-              🎮 魔法終端機挑戰
-            </h2>
+            <h2 className="text-xl sm:text-2xl font-black flex items-center gap-2 text-sky-600">🎮 魔法終端機挑戰</h2>
           </div>
-
           <div className="bg-sky-200 p-3 rounded-3xl shadow-lg border-2 border-sky-300">
-            <div 
-              className="rounded-xl overflow-hidden bg-[#1e293b] font-mono text-sm sm:text-base h-[400px] flex flex-col shadow-inner"
-              onClick={handleTerminalClick}
-            >
+            <div className="rounded-xl overflow-hidden bg-[#1e293b] font-mono text-sm sm:text-base h-[400px] flex flex-col shadow-inner" onClick={handleTerminalClick}>
               <div className="bg-slate-900 px-3 py-2 flex items-center justify-between cursor-default border-b-2 border-slate-950">
-                <div className="flex gap-1.5">
-                  <div className="w-3 h-3 rounded-full bg-red-400"></div>
-                  <div className="w-3 h-3 rounded-full bg-yellow-400"></div>
-                  <div className="w-3 h-3 rounded-full bg-green-400"></div>
-                </div>
-                <div className="text-slate-400 text-xs font-sans font-bold flex items-center gap-1.5">
-                  <span>🐧</span> 魔法黑板
-                </div>
-                <div className="w-12"></div>
+                <div className="flex gap-1.5"><div className="w-3 h-3 rounded-full bg-red-400"></div><div className="w-3 h-3 rounded-full bg-yellow-400"></div><div className="w-3 h-3 rounded-full bg-green-400"></div></div>
+                <div className="text-slate-400 text-xs font-sans font-bold flex items-center gap-1.5"><span>🐧</span> 魔法黑板</div><div className="w-12"></div>
               </div>
-
               <div className="p-4 overflow-y-auto flex-1 cursor-text custom-scrollbar">
                 {history.map((line, idx) => (
                   <div key={idx} className="mb-1.5 leading-relaxed">
-                    {line.type === 'input' && (
-                      <div className="flex">
-                        <span className="text-pink-400 mr-2 font-bold">wizard:{currentTaskIndex >= 3 && idx > history.findIndex(h => h.text.includes('任務 4')) ? '~/base' : '~'} ❯</span>
-                        <span className="text-white font-bold">{line.text}</span>
-                      </div>
-                    )}
+                    {line.type === 'input' && (<div className="flex"><span className="text-pink-400 mr-2 font-bold">wizard:{currentTaskIndex >= 3 && idx > history.findIndex(h => h.text.includes('任務 4')) ? '~/base' : '~'} ❯</span><span className="text-white font-bold">{line.text}</span></div>)}
                     {line.type === 'system' && <div className="text-sky-300 font-bold">{line.text}</div>}
                     {line.type === 'task' && <div className="text-yellow-300 font-black mt-3 mb-1.5 text-base bg-slate-800/50 p-2 rounded-md border-l-2 border-yellow-400">{line.text}</div>}
                     {line.type === 'success' && <div className="text-green-400 whitespace-pre-wrap font-bold">{line.text}</div>}
@@ -340,14 +361,9 @@
                     {line.type === 'hint' && <div className="text-yellow-100/70 italic text-sm mt-0.5">{line.text}</div>}
                   </div>
                 ))}
-                
                 <form onSubmit={handleCommandSubmit} className="flex mt-1.5">
-                   <span className="text-pink-400 mr-2 font-bold whitespace-nowrap">wizard:{currentPath} ❯</span>
-                   <input 
-                     ref={inputRef} type="text" value={inputVal} onChange={(e) => setInputVal(e.target.value)} onKeyDown={handleKeyDown}
-                     className="flex-1 bg-transparent border-none outline-none text-white font-mono p-0 focus:ring-0 w-full font-bold"
-                     autoFocus spellCheck="false" autoComplete="off"
-                   />
+                   <span className="text-pink-400 mr-2 font-bold whitespace-nowrap">wizard:{currentTaskIndex >= 3 ? '~/base' : '~'} ❯</span>
+                   <input ref={inputRef} type="text" value={inputVal} onChange={(e) => setInputVal(e.target.value)} onKeyDown={handleKeyDown} className="flex-1 bg-transparent border-none outline-none text-white font-mono p-0 focus:ring-0 w-full font-bold" autoFocus spellCheck="false" autoComplete="off" />
                 </form>
                 <div ref={terminalEndRef} />
               </div>
@@ -358,18 +374,43 @@
       );
     };
 
+    const ChangelogView = () => (
+      <div className="animate-in w-full max-w-3xl mx-auto space-y-6 mt-2">
+         <div className="flex items-center justify-center mb-6"><div className="bg-white px-6 py-2 rounded-full border-2 border-sky-200 shadow-[0_4px_0_#bae6fd]"><h2 className="text-xl font-black text-sky-600">📜 魔法村興建日誌</h2></div></div>
+         {changelogData.map((log, idx) => (
+            <div key={idx} className="bg-white rounded-2xl p-5 md:p-6 border-2 border-sky-200 shadow-[0_4px_0_#bae6fd] relative ml-3 md:ml-4 mb-8">
+               <div className="absolute -top-4 -left-4 md:-left-5 bg-yellow-400 text-yellow-900 font-black px-3 py-1 rounded-xl shadow-[0_2px_0_#d97706] transform -rotate-6 text-sm border-2 border-yellow-500">{log.version}</div>
+               <div className="pl-3 md:pl-4 mt-1">
+                 <div className="text-sky-400 font-black mb-1 text-xs tracking-wider">{log.date}</div>
+                 <h3 className="text-lg md:text-xl font-black text-slate-700 mb-2">{log.title}</h3>
+                 <p className="text-slate-600 font-bold text-sm md:text-base leading-relaxed">{log.content}</p>
+               </div>
+            </div>
+         ))}
+      </div>
+    );
+
     const App = () => {
-      const [activeMode, setActiveMode] = useState('tutorial');
+      const [activeMode, setActiveMode] = useState('presentation');
       const [activeCategory, setActiveCategory] = useState(commandData[0].id);
       const [searchQuery, setSearchQuery] = useState('');
       const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+      const [soundEnabled, setSoundEnabled] = useState(false);
+
+      const toggleSound = () => {
+        const newState = !soundEnabled;
+        setSoundEnabled(newState);
+        window.isSoundOn = newState; 
+        if (newState) setTimeout(() => playMagicSound('click'), 10);
+      };
+
+      const handleMenuClick = (mode) => {
+        playMagicSound('click'); setActiveMode(mode); setIsSidebarOpen(false);
+      };
 
       const filteredData = commandData.map(category => {
         if (!searchQuery) return category;
-        const filteredCommands = category.commands.filter(cmd => 
-          cmd.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
-          cmd.desc.toLowerCase().includes(searchQuery.toLowerCase())
-        );
+        const filteredCommands = category.commands.filter(cmd => cmd.name.toLowerCase().includes(searchQuery.toLowerCase()) || cmd.desc.toLowerCase().includes(searchQuery.toLowerCase()));
         return { ...category, commands: filteredCommands };
       }).filter(category => category.commands.length > 0);
 
@@ -377,108 +418,76 @@
 
       return (
         <div className="min-h-screen text-slate-800 flex flex-col font-sans selection:bg-yellow-300">
-          
-          {/* Header 瘦身 */}
           <header className="sticky top-2 z-20 bg-white border-2 border-sky-200 shadow-[0_4px_0_#bae6fd] rounded-full mx-3 px-4 h-16 flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <button 
-                className="md:hidden p-1.5 bg-sky-100 rounded-lg text-sky-600 hover:bg-sky-200 transition-colors"
-                onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-              >
+              <button className="md:hidden p-1.5 bg-sky-100 rounded-lg text-sky-600 hover:bg-sky-200 transition-colors" onClick={() => { playMagicSound('click'); setIsSidebarOpen(!isSidebarOpen); }}>
                 <Icon name={isSidebarOpen ? "x" : "menu"} className="w-5 h-5" />
               </button>
               <div className="text-2xl sm:text-3xl">🐧</div>
               <div className="flex flex-col justify-center">
                 <h1 className="text-lg sm:text-xl font-black text-sky-600 hidden sm:block tracking-wide leading-tight">企鵝校長的 Linux 魔法村</h1>
                 <h1 className="text-lg font-black text-sky-600 sm:hidden leading-tight">魔法村</h1>
-                <span className="text-[10px] font-bold text-slate-400 hidden sm:block leading-tight">小小魔法師的程式探險</span>
               </div>
             </div>
 
-            {activeMode === 'tutorial' && (
-              <div className="relative w-full max-w-[160px] sm:max-w-[240px] ml-2">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <Icon name="search" className="w-4 h-4 text-sky-400" />
+            <div className="flex items-center gap-2 sm:gap-4">
+              <button onClick={toggleSound} className={`p-2 rounded-full border-2 transition-colors flex items-center justify-center shrink-0 shadow-sm ${soundEnabled ? 'bg-yellow-100 border-yellow-400 text-yellow-600' : 'bg-slate-100 border-slate-200 text-slate-400 hover:bg-slate-200'}`} title={soundEnabled ? "關閉音效" : "開啟魔法音效！"}>
+                <Icon name={soundEnabled ? "volume-2" : "volume-x"} className="w-5 h-5 sm:w-6 sm:h-6" />
+              </button>
+              {activeMode === 'tutorial' && (
+                <div className="relative w-full max-w-[120px] sm:max-w-[200px]">
+                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none"><Icon name="search" className="w-4 h-4 text-sky-400" /></div>
+                  <input type="text" placeholder="找咒語..." className="w-full pl-9 pr-3 py-2 bg-sky-50 border-2 border-sky-200 focus:bg-white focus:border-yellow-400 rounded-full text-sm font-bold outline-none text-slate-700 placeholder-sky-300 transition-all shadow-inner" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
                 </div>
-                <input
-                  type="text" placeholder="找咒語..."
-                  className="w-full pl-9 pr-3 py-2 bg-sky-50 border-2 border-sky-200 focus:bg-white focus:border-yellow-400 rounded-full text-sm font-bold outline-none text-slate-700 placeholder-sky-300 transition-all shadow-inner"
-                  value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)}
-                />
-              </div>
-            )}
+              )}
+            </div>
           </header>
 
           <div className="max-w-6xl mx-auto px-4 flex flex-col md:flex-row gap-6 py-6 flex-1 w-full">
-            
-            {/* 左側選單瘦身 */}
-            <aside className={`
-              md:w-56 flex-shrink-0 md:block fixed md:sticky top-24 z-10
-              ${isSidebarOpen ? 'block' : 'hidden'}
-              bg-white md:bg-transparent w-[240px] left-0 h-[calc(100vh-5rem)] md:h-auto p-4 md:p-0 overflow-y-auto rounded-r-2xl shadow-xl md:shadow-none
-            `}>
+            <aside className={`md:w-56 flex-shrink-0 md:block fixed md:sticky top-24 z-10 ${isSidebarOpen ? 'block' : 'hidden'} bg-white md:bg-transparent w-[240px] left-0 h-[calc(100vh-5rem)] md:h-auto p-4 md:p-0 overflow-y-auto rounded-r-2xl shadow-xl md:shadow-none`}>
               <div className="mb-6 space-y-3">
-                <div className="inline-block px-3 py-0.5 bg-sky-200 text-sky-700 font-bold rounded-full text-xs mb-1">
-                  👇 先選要玩什麼
-                </div>
-                <button
-                  onClick={() => { setActiveMode('tutorial'); setIsSidebarOpen(false); }}
-                  className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-base font-black border-2 btn-cartoon ${
-                    activeMode === 'tutorial' ? 'active-magic' : 'bg-white border-slate-200 text-slate-600'
-                  }`}
-                >
-                  <div className="flex items-center gap-2"><span className="text-xl">📖</span> 魔法字典</div>
+                <div className="inline-block px-3 py-0.5 bg-sky-200 text-sky-700 font-bold rounded-full text-xs mb-1">👇 先選要玩什麼</div>
+                <button onClick={() => handleMenuClick('presentation')} className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-base font-black border-2 btn-cartoon ${activeMode === 'presentation' ? 'active-magic' : 'bg-white border-slate-200 text-slate-600'}`}>
+                  <div className="flex items-center gap-2"><span className="text-xl">📺</span> 魔法村導覽</div>
                 </button>
-                <button
-                  onClick={() => { setActiveMode('game'); setIsSidebarOpen(false); }}
-                  className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-base font-black border-2 btn-cartoon ${
-                    activeMode === 'game' ? 'active-magic' : 'bg-white border-slate-200 text-slate-600'
-                  }`}
-                >
+                <div className="flex flex-col gap-1.5">
+                  <button onClick={() => { playMagicSound('click'); if (activeMode !== 'tutorial') setActiveMode('tutorial'); else setIsSidebarOpen(false); }} className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-base font-black border-2 btn-cartoon ${activeMode === 'tutorial' ? 'active-magic' : 'bg-white border-slate-200 text-slate-600'}`}>
+                    <div className="flex items-center gap-2"><span className="text-xl">📖</span> 魔法字典</div>
+                    <Icon name={activeMode === 'tutorial' ? "chevron-down" : "chevron-right"} className="w-5 h-5 opacity-50" />
+                  </button>
+                  {activeMode === 'tutorial' && (
+                    <div className="pl-1 space-y-1.5 border-l-4 border-sky-200 ml-4 py-1 animate-in">
+                      {commandData.map((category) => (
+                        <button key={category.id} onClick={() => { playMagicSound('click'); setActiveCategory(category.id); setSearchQuery(''); setIsSidebarOpen(false); }} className={`w-full flex items-center justify-start gap-2 px-3 py-2 rounded-xl text-sm font-bold transition-transform hover:translate-x-1 ml-2 text-left ${(!searchQuery && activeCategory === category.id) ? 'bg-sky-100 text-sky-700 border-2 border-sky-300 shadow-sm' : 'bg-transparent text-slate-500 hover:bg-white hover:text-sky-600 border-2 border-transparent'}`}>
+                          {category.title}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                <button onClick={() => handleMenuClick('game')} className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-base font-black border-2 btn-cartoon ${activeMode === 'game' ? 'active-magic' : 'bg-white border-slate-200 text-slate-600'}`}>
                   <div className="flex items-center gap-2"><span className="text-xl">🎮</span> 魔法挑戰</div>
                 </button>
+                <button onClick={() => handleMenuClick('changelog')} className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-base font-black border-2 btn-cartoon ${activeMode === 'changelog' ? 'active-magic' : 'bg-white border-slate-200 text-slate-600'}`}>
+                  <div className="flex items-center gap-2"><span className="text-xl">📜</span> 魔法村興建日誌</div>
+                </button>
               </div>
-
-              {activeMode === 'tutorial' && (
-                <div className="space-y-2 bg-white p-3 rounded-2xl border-2 border-sky-100 shadow-[0_4px_0_#e0f2fe]">
-                  <h2 className="text-xs font-black text-sky-400 uppercase tracking-wider text-center mb-2">🔮 咒語分類</h2>
-                  {commandData.map((category) => (
-                    <button
-                      key={category.id}
-                      onClick={() => { setActiveCategory(category.id); setSearchQuery(''); setIsSidebarOpen(false); }}
-                      className={`
-                        w-full flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-bold transition-transform hover:scale-[1.02]
-                        ${(!searchQuery && activeCategory === category.id) 
-                          ? 'bg-sky-100 text-sky-600 border-2 border-sky-300' 
-                          : 'bg-slate-50 text-slate-500 hover:bg-sky-50 hover:text-sky-500 border-2 border-transparent'}
-                      `}
-                    >
-                      {category.title}
-                    </button>
-                  ))}
-                </div>
-              )}
             </aside>
 
             {isSidebarOpen && <div className="fixed inset-0 bg-slate-900/40 z-0 md:hidden backdrop-blur-sm" onClick={() => setIsSidebarOpen(false)} />}
 
-            {/* 右側內容瘦身 */}
-            <main className="flex-1 min-w-0 pb-8">
-              {activeMode === 'tutorial' ? (
+            <main className="flex-1 min-w-0 pb-8 flex flex-col justify-start sm:justify-center">
+              {activeMode === 'presentation' && <PresentationViewer onGoToTutorial={() => { setActiveMode('tutorial'); setIsSidebarOpen(false); }} />}
+              {activeMode === 'game' && <TerminalGame />}
+              {activeMode === 'changelog' && <ChangelogView />}
+              {activeMode === 'tutorial' && (
                 displayData.length === 0 ? (
-                  <div className="text-center py-12 bg-white rounded-2xl border-2 border-sky-200 shadow-[0_4px_0_#bae6fd]">
-                    <div className="text-4xl mb-3">🔍</div>
-                    <h2 className="text-xl font-black text-sky-600 mb-2">找不到這個咒語耶！</h2>
-                    <p className="text-slate-500 text-sm font-bold">請試試看輸入別的字，或者去玩魔法挑戰！</p>
-                  </div>
+                  <div className="text-center py-12 bg-white rounded-2xl border-2 border-sky-200 shadow-[0_4px_0_#bae6fd]"><div className="text-4xl mb-3">🔍</div><h2 className="text-xl font-black text-sky-600 mb-2">找不到這個咒語耶！</h2></div>
                 ) : (
                   <div className="space-y-6">
                     {displayData.map((category) => (
                       <section key={category.id} className="animate-in">
-                        <div className="flex items-center gap-3 mb-4 bg-white px-4 py-2 rounded-full border-2 border-sky-200 inline-flex shadow-[0_2px_0_#bae6fd]">
-                          <h2 className="text-lg font-black text-sky-600">{category.title}</h2>
-                        </div>
-                        {/* 這裡調整為一行三個(大螢幕)，平板兩個，手機一個，減少卡片過大 */}
+                        <div className="flex items-center gap-3 mb-4 bg-white px-4 py-2 rounded-full border-2 border-sky-200 inline-flex shadow-[0_2px_0_#bae6fd]"><h2 className="text-lg font-black text-sky-600">{category.title}</h2></div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                           {category.commands.map((cmd) => <CommandCard key={cmd.name} command={cmd} />)}
                         </div>
@@ -486,11 +495,10 @@
                     ))}
                   </div>
                 )
-              ) : <TerminalGame />}
+              )}
             </main>
           </div>
           
-          {/* Footer 瘦身 */}
           <footer className="py-4 mt-auto text-center">
             <div className="inline-block bg-white px-4 py-1.5 rounded-full border-2 border-sky-200 shadow-[0_2px_0_#bae6fd]">
               <span className="text-xs font-black text-sky-400 tracking-wider">⭐ Matt 2026 ⭐</span>
