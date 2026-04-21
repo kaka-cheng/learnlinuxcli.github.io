@@ -1,2 +1,2 @@
-# learnlinuxcli.github.io
+# learnlinuxcli
 To learn Linux CLI command
